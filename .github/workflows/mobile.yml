@@ -1,25 +1,15 @@
-# Compila Focus per Android (APK firmato) e iPhone (IPA non firmata, da installare con Sideloadly/AltStore).
-# Avvio: Actions → "App per telefoni" → Run workflow. I file finiscono nella release "telefoni".
+# Compila Focus per Android (APK firmato). Per iPhone si usa la web app (vedi INSTALLA-TELEFONO.md).
+# Avvio: Actions → "App per telefoni" → Run workflow. L'APK finisce nella release "telefoni".
 name: App per telefoni
 
 on:
   workflow_dispatch:
-    inputs:
-      android:
-        description: "Compila Android"
-        type: boolean
-        default: true
-      ios:
-        description: "Compila iPhone"
-        type: boolean
-        default: true
 
 permissions:
   contents: write
 
 jobs:
   android:
-    if: ${{ inputs.android }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -72,56 +62,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view telefoni >/dev/null 2>&1 || gh release create telefoni --title "Focus per telefoni" --notes "APK per Android e IPA per iPhone (sideload)." --prerelease
+          gh release view telefoni >/dev/null 2>&1 || gh release create telefoni --title "Focus per telefoni" --notes "APK per Android." --prerelease
           gh release upload telefoni Focus.apk --clobber
-
-  ios:
-    if: ${{ inputs.ios }}
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
-      - run: brew install xcodegen || true
-      - name: Icone e progetto Xcode
-        run: |
-          npx tauri icon app-icon.svg
-          npx tauri ios init --ci
-      - name: Interfaccia
-        run: npm run build
-      - name: Compila (senza firma)
-        run: |
-          set -o pipefail
-          PROJ=$(ls -d src-tauri/gen/apple/*.xcodeproj | head -n1)
-          SCHEME=$(xcodebuild -list -project "$PROJ" | awk '/Schemes:/{f=1;next} f&&NF{print $1; exit}')
-          echo "Progetto: $PROJ  Schema: $SCHEME"
-          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64 \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 40
-      - name: Crea IPA
-        run: |
-          APP=$(find build/Build/Products -maxdepth 2 -name "*.app" -type d | head -n1)
-          echo "App: $APP"
-          mkdir -p Payload && cp -R "$APP" Payload/
-          zip -qry Focus.ipa Payload
-          ls -lh Focus.ipa
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Focus-ios
-          path: Focus.ipa
-      - name: Pubblica nella release "telefoni"
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view telefoni >/dev/null 2>&1 || gh release create telefoni --title "Focus per telefoni" --notes "APK per Android e IPA per iPhone (sideload)." --prerelease
-          gh release upload telefoni Focus.ipa --clobber
