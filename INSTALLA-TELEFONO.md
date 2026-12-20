@@ -1,9 +1,9 @@
-# Installare Focus sul telefono
+﻿# Installare Focus sul telefono
 
 ## iPhone: web app (gratis, non scade mai)
 
 1. Sull'iPhone apri **Safari** (deve essere Safari) e vai su:
-   **https://focus-web.onrender.com** (l'indirizzo esatto è nella dashboard di Render, servizio `focus-web`)
+   **https://focus-web-q3g1.onrender.com**
 2. Tocca il pulsante **Condividi** (il quadrato con la freccia in su).
 3. Scorri e tocca **Aggiungi alla schermata Home** → **Aggiungi**.
 4. Apri Focus dall'icona nella Home: si apre a schermo intero come un'app vera.

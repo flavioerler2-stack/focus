@@ -33,6 +33,9 @@ services:
       - key: NODE_VERSION
         value: "22"
     headers:
+      - path: /manifest.webmanifest
+        name: Content-Type
+        value: application/manifest+json
       - path: /sw.js
         name: Cache-Control
         value: no-cache
