@@ -6,15 +6,15 @@
    **https://focus-web-q3g1.onrender.com**
 2. Tocca il pulsante **Condividi** (il quadrato con la freccia in su).
 3. Scorri e tocca **Aggiungi alla schermata Home** → **Aggiungi**.
-4. Apri Focus dall'icona nella Home: si apre a schermo intero come un'app vera.
+4. Apri Focus dall'icona nella Home e **accedi con il tuo account online** (lo stesso del PC).
 
 Da sapere:
-- I dati restano **sull'iPhone** (non sul PC). Il profilo dell'iPhone è separato da quello del PC.
-- Per portare i dati da un dispositivo all'altro: **Altro → Account Focus** (accedi con il tuo account online),
-  poi **Impostazioni → Sincronizzazione cloud** → "Salva nel cloud" su un dispositivo e "Scarica dal cloud" sull'altro.
-- Funziona anche senza internet (tranne account online e sincronizzazione).
+- Con lo stesso account, PC e telefono si **sincronizzano da soli**: attività, pensieri, sessioni e preferenze.
+  Lo stato si vede in **Impostazioni → Sincronizzazione** (c'è anche "Sincronizza ora").
+- Funziona anche senza internet: le modifiche partono appena torna la rete.
+- Se modifichi la stessa attività su due dispositivi, resta la modifica fatta per ultima.
+- La prima connessione della giornata può richiedere fino a un minuto (il server gratuito si "sveglia").
 - Le notifiche del timer arrivano solo se Focus è stato aggiunto alla Home (iOS 16.4 o più recente) e gli dai il permesso.
-- Se cancelli i dati di Safari o rimuovi l'icona, i dati sull'iPhone si perdono: fai prima un backup nel cloud.
 
 ## Android: app (APK)
 
