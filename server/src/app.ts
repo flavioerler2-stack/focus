@@ -139,6 +139,13 @@ export function createApp({ db, billing, allowedOrigins, allowedOriginPattern }:
     );
     if (!row) throw new HttpError(401, "Sessione scaduta: accedi di nuovo.");
     await db.run("UPDATE users SET last_seen = ? WHERE id = ?", now(), row.id);
+    // Scadenza "a rinnovo": chi usa l'app resta collegato (al massimo una scrittura al giorno).
+    await db.run(
+      "UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at < ?",
+      now() + SESSION_DAYS * 86_400_000,
+      sha256(token),
+      now() + (SESSION_DAYS - 1) * 86_400_000,
+    );
     return row;
   }
 

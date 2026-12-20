@@ -82,6 +82,10 @@ CREATE TABLE IF NOT EXISTS sessions(
   started_at INTEGER NOT NULL,
   ended_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS app_state(
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS settings(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data TEXT NOT NULL
@@ -273,6 +277,31 @@ fn list_profiles(state: State<AppState>) -> Res<Vec<Profile>> {
     rows.collect::<rusqlite::Result<Vec<_>>>().map_err(err)
 }
 
+/// Ricorda (o dimentica) chi ha fatto l'accesso, così alla riapertura non serve rientrare.
+fn remember_user(db: &Connection, id: Option<i64>) -> Res<()> {
+    match id {
+        Some(id) => db.execute(
+            "INSERT INTO app_state(key, value) VALUES ('user', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![id.to_string()],
+        ),
+        None => db.execute("DELETE FROM app_state WHERE key = 'user'", []),
+    }
+    .map_err(err)?;
+    Ok(())
+}
+
+/// L'utente ricordato, solo se esiste ancora.
+fn remembered_user(db: &Connection) -> Option<i64> {
+    let id: i64 = db
+        .query_row("SELECT value FROM app_state WHERE key = 'user'", [], |r| r.get::<_, String>(0))
+        .ok()?
+        .parse()
+        .ok()?;
+    db.query_row("SELECT id FROM users WHERE id = ?1", params![id], |r| r.get(0))
+        .optional()
+        .ok()?
+}
+
 #[tauri::command]
 fn register(
     state: State<AppState>,
@@ -310,6 +339,7 @@ fn register(
     )
     .map_err(err)?;
     let id = db.last_insert_rowid();
+    remember_user(&db, Some(id))?;
     *state.user.lock().map_err(err)? = Some(id);
     get_profile(&db, id)
 }
@@ -335,12 +365,14 @@ fn login(state: State<AppState>, username: String, password: String) -> Res<Prof
         params![now_ms(), id],
     )
     .map_err(err)?;
+    remember_user(&db, Some(id))?;
     *state.user.lock().map_err(err)? = Some(id);
     get_profile(&db, id)
 }
 
 #[tauri::command]
 fn logout(state: State<AppState>) -> Res<()> {
+    remember_user(&*state.db.lock().map_err(err)?, None)?;
     *state.user.lock().map_err(err)? = None;
     Ok(())
 }
@@ -746,9 +778,10 @@ pub fn run() {
             let conn = Connection::open(dir.join("focus.db"))?;
             conn.execute_batch("PRAGMA journal_mode = WAL;")?;
             conn.execute_batch(SCHEMA)?;
+            let user = remembered_user(&conn);
             app.manage(AppState {
                 db: Mutex::new(conn),
-                user: Mutex::new(None),
+                user: Mutex::new(user),
             });
             Ok(())
         })

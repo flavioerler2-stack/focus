@@ -9,6 +9,7 @@ import { createApp } from "../src/app.ts";
 delete process.env.PAYMENTS_ENABLED;
 let server: Server;
 let base = "";
+let sharedDb: Awaited<ReturnType<typeof openDb>>;
 
 async function call(path: string, opts: { token?: string; body?: unknown } = {}) {
   const res = await fetch(base + path, {
@@ -21,6 +22,7 @@ async function call(path: string, opts: { token?: string; body?: unknown } = {})
 
 before(async () => {
   const db = await openDb({ dataDir: ":memory:" });
+  sharedDb = db;
   server = createApp({ db, billing: new Billing({ secretKey: "", webhookSecret: "", publicUrl: "http://localhost" }) });
   await new Promise<void>((r) => server.listen(0, r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -59,4 +61,15 @@ test("sincronizzazione tra due dispositivi dello stesso account", async () => {
   // Senza accesso: rifiutato. Tipo non valido: rifiutato.
   assert.equal((await call("/sync/items", { body: { changes: [] } })).status, 401);
   assert.equal((await call("/sync/items", { token: pc, body: { changes: [{ kind: "users", key: "x", data: {} }] } })).status, 400);
+});
+
+test("la sessione online si rinnova quando si usa l'app", async () => {
+  const reg = await call("/auth/register", { body: { username: "rinnovo.test", displayName: "R", password: "password-lunga-1" } });
+  const token = reg.data.token as string;
+  // La sessione sta per scadere tra un'ora...
+  await sharedDb.run("UPDATE sessions SET expires_at = ? WHERE user_id = ?", Date.now() + 3_600_000, reg.data.user.id);
+  assert.equal((await call("/me", { token })).status, 200);
+  // ...e dopo una richiesta dura di nuovo 30 giorni.
+  const s = await sharedDb.get<{ expires_at: number }>("SELECT expires_at FROM sessions WHERE user_id = ?", reg.data.user.id);
+  assert.ok(s!.expires_at > Date.now() + 29 * 86_400_000);
 });
