@@ -1,4 +1,4 @@
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+﻿import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { uid, type Energy, type Priority, type Task } from "../lib/api";
 import { breakDown } from "../lib/engine";
@@ -127,7 +127,7 @@ export function TaskEditor({ task, onClose }: { task: Task | null; onClose: () =
                   onChange={(e) => set("steps", t.steps.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
                 />
                 <span className="text-xs text-muted tabular">{s.minutes} min</span>
-                <IconButton label="Rimuovi passo" className="opacity-0 group-hover:opacity-100" onClick={() => set("steps", t.steps.filter((_, j) => j !== i))}>
+                <IconButton label="Rimuovi passo" className="md:opacity-0 md:group-hover:opacity-100" onClick={() => set("steps", t.steps.filter((_, j) => j !== i))}>
                   <Trash2 size={14} />
                 </IconButton>
               </div>

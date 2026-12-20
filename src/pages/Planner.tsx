@@ -95,7 +95,7 @@ function WeekPlanner() {
                       </div>
                       <span className="shrink-0 text-xs text-muted tabular">{it.minutes}′</span>
                       {i === 0 && it.taskId && (
-                        <button aria-label="Inizia" className="opacity-0 group-hover:opacity-100" onClick={() => startFocus(it.taskId, null, Math.min(settings.focusMin, it.minutes))}>
+                        <button aria-label="Inizia" className="md:opacity-0 md:group-hover:opacity-100" onClick={() => startFocus(it.taskId, null, Math.min(settings.focusMin, it.minutes))}>
                           <Play size={13} className="text-accent" />
                         </button>
                       )}

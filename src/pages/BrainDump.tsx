@@ -1,4 +1,4 @@
-import { ArrowRight, BrainCircuit, Check, Lightbulb, ListPlus, Save, Trash2, Undo2, Wand2 } from "lucide-react";
+﻿import { ArrowRight, BrainCircuit, Check, Lightbulb, ListPlus, Save, Trash2, Undo2, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api, errorText, type Priority } from "../lib/api";
 import { relativeTime } from "../lib/dates";
@@ -91,7 +91,7 @@ export function BrainDump() {
               <span className="text-xs text-muted">
                 {lines} {lines === 1 ? "riga" : "righe"} · Ctrl+Invio per analizzare · usa #progetto per i progetti
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="ghost" icon={<Save size={16} />} onClick={saveOnly} disabled={!text.trim()}>
                   Salva per dopo
                 </Button>
@@ -126,7 +126,7 @@ export function BrainDump() {
                       <span className="text-xs text-muted">
                         {relativeTime(d.createdAt)} {d.processed && "· trasformato"}
                       </span>
-                      <div className="flex opacity-0 transition group-hover:opacity-100">
+                      <div className="flex transition md:opacity-0 md:group-hover:opacity-100">
                         {!d.processed && (
                           <IconButton label="Trasforma in attività" onClick={() => { setText(d.content); analyze(d.content, d.id); }}>
                             <Wand2 size={14} />

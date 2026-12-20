@@ -1,4 +1,4 @@
-import { Check, Clock, Play } from "lucide-react";
+﻿import { Check, Clock, Play } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import type { Task } from "../lib/api";
 import { daysUntil, dueLabel, formatMinutes } from "../lib/dates";
@@ -62,7 +62,7 @@ export function TaskRow({ task, onOpen, compact }: { task: Task; onOpen: (t: Tas
       {!done && (
         <IconButton
           label="Inizia a concentrarti"
-          className="opacity-0 group-hover:opacity-100"
+          className="md:opacity-0 md:group-hover:opacity-100"
           onClick={(e) => {
             e.stopPropagation();
             startFocus(task.id, task.steps.find((s) => !s.done)?.id ?? null);

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+﻿import { X } from "lucide-react";
 import { useEffect, type HTMLAttributes, type ButtonHTMLAttributes,type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type SelectHTMLAttributes } from "react";
 import type { Priority } from "../lib/api";
 import { AVATAR_COLORS, subjectColor } from "../lib/subjects";
@@ -273,7 +273,7 @@ export function Empty({ icon, title, text, action }: { icon: ReactNode; title: s
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-7 flex items-end justify-between gap-6">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div>
         <h1 className="text-[28px] font-semibold tracking-[-0.025em]">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}

@@ -207,3 +207,8 @@ textarea,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Telefoni: spazio per notch e barra dei gesti */
+.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+

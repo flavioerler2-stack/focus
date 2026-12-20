@@ -4,6 +4,7 @@ import { applyTheme } from "./lib/settings";
 import { AppProvider, useApp, type Page } from "./store";
 import { Sidebar } from "./components/Sidebar";
 import { Immersive } from "./components/Immersive";
+import { MobileNav, MobileTopBar } from "./components/MobileNav";
 import { Auth } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { BrainDump } from "./pages/BrainDump";
@@ -34,9 +35,12 @@ function Shell() {
 
   return (
     <div className="flex h-full">
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto">
-        <div key={page} className="mx-auto max-w-[1180px] px-10 pt-10 pb-12">
+      <div className="hidden md:flex">
+        <Sidebar />
+      </div>
+      <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <MobileTopBar />
+        <div key={page} className="mx-auto max-w-[1180px] px-4 pt-5 pb-28 md:px-10 md:pt-10 md:pb-12">
           {page === "dashboard" && <Dashboard />}
           {page === "dump" && <BrainDump />}
           {page === "assistant" && <Assistant />}
@@ -49,6 +53,7 @@ function Shell() {
           {page === "admin" && <Admin />}
         </div>
       </main>
+      <MobileNav />
       {immersive && <Immersive />}
     </div>
   );

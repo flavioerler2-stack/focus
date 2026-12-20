@@ -1,4 +1,4 @@
-import { ArrowRight, BrainCircuit, CalendarCheck, CheckCircle2, Compass, Flame, Play, Plus, Sparkles, Timer } from "lucide-react";
+﻿import { ArrowRight, BrainCircuit, CalendarCheck, CheckCircle2, Compass, Flame, Play, Plus, Sparkles, Timer } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { newTask, type Task } from "../lib/api";
 import { formatMinutes, greeting, longDate, relativeTime } from "../lib/dates";
@@ -59,7 +59,7 @@ export function Dashboard() {
                   <SubjectTag name={rec.task.subject} />
                 </div>
                 <p className="mt-3 text-sm text-fg-2">{explain(rec)}</p>
-                <div className="mt-5 flex gap-2">
+                <div className="mt-5 flex flex-wrap gap-2">
                   <Button variant="primary" icon={<Play size={16} />} onClick={startRec}>
                     Inizia · {Math.min(settings.focusMin, rec.sessionMinutes)} min
                   </Button>
