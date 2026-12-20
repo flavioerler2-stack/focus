@@ -1,7 +1,8 @@
-﻿import { AlertTriangle, Bot, CalendarRange, ListPlus, Play, Wand2 } from "lucide-react";
-import { useState } from "react";
+﻿import { AlertTriangle, Bot, CalendarRange, Copy, ExternalLink, FileText, KeyRound, ListPlus, Paperclip, Play, Sparkles, Wand2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { buildPrompt, gemini, geminiPlan, MAX_SOURCES_BYTES, openExternal, parsePlanText, readSource, type PlanRequest, type SourceFile, type SourcePlan } from "../lib/aiPlan";
 import { errorText, newTask } from "../lib/api";
-import type { SmartPlan, StudyPlan } from "../lib/cloud";
+import type { SmartPlan } from "../lib/cloud";
 import { smartPlan, studyPlan } from "../lib/premium";
 import { addDays, formatMinutes, isoDate } from "../lib/dates";
 import { SUBJECTS, subjectColor } from "../lib/subjects";
@@ -122,23 +123,75 @@ function WeekPlanner() {
   );
 }
 
+type Method = "focus" | "gemini" | "notebooklm";
+
+const KIND_STYLE: Record<string, string> = {
+  studio: "bg-accent-soft text-accent",
+  simulazione: "bg-danger/10 text-danger",
+  ripasso: "bg-ok/10 text-ok",
+};
+
 function StudyCoach() {
-  const { saveTask, toast } = useApp();
+  const { saveTask, toast, go } = useApp();
+  const [method, setMethod] = useState<Method>(gemini.enabled() ? "gemini" : "focus");
   const [subject, setSubject] = useState("Storia");
   const [topics, setTopics] = useState("");
+  const [notes, setNotes] = useState("");
   const [examDate, setExamDate] = useState(isoDate(addDays(new Date(), 7)));
   const [minutes, setMinutes] = useState(60);
-  const [plan, setPlan] = useState<StudyPlan | null>(null);
+  const [plan, setPlan] = useState<SourcePlan | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  // Gemini
+  const [files, setFiles] = useState<SourceFile[]>([]);
+  const [sourceText, setSourceText] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  // NotebookLM
+  const [answer, setAnswer] = useState("");
+
+  const request = (): PlanRequest => ({ subject, examDate, minutesPerDay: minutes, notes });
+  const hasKey = gemini.enabled();
+
+  function offlinePlan() {
+    const p = studyPlan({ subject, topics: topics.trim() ? topics : notes, examDate, minutesPerDay: minutes });
+    setPlan(p as SourcePlan);
+  }
 
   async function generate() {
     setBusy(true);
+    setAiError(null);
     try {
-      setPlan(studyPlan({ subject, topics, examDate, minutesPerDay: minutes }) as StudyPlan);
+      if (method === "focus") offlinePlan();
+      else if (method === "gemini") setPlan(await geminiPlan(request(), files, sourceText));
+      else setPlan(parsePlanText(answer, request()));
     } catch (e) {
-      toast(errorText(e), "error");
+      if (method === "focus") toast(errorText(e), "error");
+      else setAiError(errorText(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function addFiles(list: FileList | null) {
+    if (!list) return;
+    const next = [...files];
+    for (const f of Array.from(list)) {
+      try {
+        next.push(await readSource(f));
+      } catch (e) {
+        toast(errorText(e), "error");
+      }
+    }
+    if (next.reduce((s, f) => s + f.size, 0) > MAX_SOURCES_BYTES) return toast("Le fonti superano 15 MB: scegli file più piccoli.", "error");
+    setFiles(next);
+  }
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(buildPrompt(request()));
+      toast("Richiesta copiata: incollala in NotebookLM.");
+    } catch (e) {
+      toast(errorText(e), "error");
     }
   }
 
@@ -148,16 +201,53 @@ function StudyCoach() {
     for (const d of plan.days) {
       for (const a of d.activities) {
         if (a.kind === "riposo") continue;
-        const ok = await saveTask(newTask({ title: a.title, subject, dueDate: d.date, estimateMin: Math.max(5, a.minutes), priority: a.kind === "simulazione" ? 1 : 2, energy: a.kind === "ripasso" ? "bassa" : "media", project: `Verifica di ${subject}` }));
+        const ok = await saveTask(
+          newTask({
+            title: a.title,
+            notes: a.source ? `Fonte: ${a.source}` : "",
+            subject,
+            dueDate: d.date,
+            estimateMin: Math.max(5, a.minutes),
+            priority: a.kind === "simulazione" ? 1 : 2,
+            energy: a.kind === "ripasso" ? "bassa" : "media",
+            project: `Verifica di ${subject}`,
+          }),
+        );
         if (ok) n++;
       }
     }
     toast(`${n} attività aggiunte al progetto “Verifica di ${subject}”`);
   }
 
+  const canGenerate =
+    method === "focus" ? Boolean(topics.trim()) : method === "gemini" ? hasKey && (files.length > 0 || Boolean(sourceText.trim())) : Boolean(answer.trim());
+
   return (
     <div className="grid grid-cols-12 gap-5">
       <Card className="col-span-12 space-y-4 p-6 xl:col-span-4">
+        <div>
+          <Label>Come creare il piano</Label>
+          <Segmented
+            className="w-full [&>button]:flex-1"
+            value={method}
+            onChange={(m) => {
+              setMethod(m);
+              setAiError(null);
+            }}
+            options={[
+              { value: "focus", label: "Focus" },
+              { value: "gemini", label: "Gemini" },
+              { value: "notebooklm", label: "NotebookLM" },
+            ]}
+          />
+          <p className="mt-2 text-xs text-muted">
+            {method === "focus"
+              ? "Funziona sempre, anche offline: scrivi tu gli argomenti."
+              : method === "gemini"
+                ? "Carica le tue fonti: Gemini trova gli argomenti precisi e prepara il piano."
+                : "Usa le fonti che hai già in NotebookLM, con un copia e incolla."}
+          </p>
+        </div>
         <div>
           <Label>Materia</Label>
           <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
@@ -165,10 +255,6 @@ function StudyCoach() {
               <option key={s.name}>{s.name}</option>
             ))}
           </Select>
-        </div>
-        <div>
-          <Label hint="uno per riga">Argomenti</Label>
-          <Textarea rows={6} value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"Rivoluzione francese\nNapoleone\nCongresso di Vienna"} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -180,18 +266,108 @@ function StudyCoach() {
             <Input type="number" min={15} max={300} step={15} value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 60)} />
           </div>
         </div>
-        <Button variant="primary" className="w-full" icon={<Bot size={16} />} onClick={generate} disabled={busy || !topics.trim()}>
-          {busy ? "Preparo il piano…" : "Crea il piano di studio"}
+
+        {method === "focus" && (
+          <div>
+            <Label hint="uno per riga">Argomenti</Label>
+            <Textarea rows={6} value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"Rivoluzione francese\nNapoleone\nCongresso di Vienna"} />
+          </div>
+        )}
+
+        {method !== "focus" && (
+          <div>
+            <Label hint="facoltativo">Cosa chiede il prof</Label>
+            <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="es. capitoli 5-7, soprattutto le date e le cause" />
+          </div>
+        )}
+
+        {method === "gemini" &&
+          (!hasKey ? (
+            <div className="rounded-xl border border-line bg-surface-2/60 p-3 text-sm">
+              <div className="mb-2 text-fg-2">Per usare Gemini serve la tua chiave API gratuita.</div>
+              <Button variant="soft" icon={<KeyRound size={15} />} onClick={() => go("settings")}>
+                Aggiungi la chiave
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label hint="PDF, foto o testo · max 15 MB">Fonti</Label>
+              <input ref={fileInput} type="file" multiple hidden accept=".pdf,.txt,.md,image/*,application/pdf,text/plain" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+              <Button variant="secondary" className="w-full" icon={<Paperclip size={15} />} onClick={() => fileInput.current?.click()}>
+                Aggiungi file
+              </Button>
+              {files.map((f, i) => (
+                <div key={i} className="flex items-center gap-2 rounded-lg bg-surface-2/70 px-2.5 py-1.5 text-sm">
+                  <FileText size={14} className="shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                  <span className="text-xs text-muted tabular">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+                  <button aria-label={`Togli ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>
+                    <X size={14} className="text-muted hover:text-fg" />
+                  </button>
+                </div>
+              ))}
+              <Textarea rows={3} value={sourceText} onChange={(e) => setSourceText(e.target.value)} placeholder="…oppure incolla qui appunti o testo del libro" />
+            </div>
+          ))}
+
+        {method === "notebooklm" && (
+          <ol className="space-y-3 text-sm">
+            <li>
+              <div className="mb-1.5 text-fg-2">1. Copia la richiesta preparata da Focus</div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="soft" icon={<Copy size={15} />} onClick={copyPrompt}>
+                  Copia richiesta
+                </Button>
+                <Button variant="ghost" icon={<ExternalLink size={15} />} onClick={() => void openExternal("https://notebooklm.google.com")}>
+                  Apri NotebookLM
+                </Button>
+              </div>
+            </li>
+            <li className="text-fg-2">2. Nel tuo quaderno con le fonti, incollala nella chat e invia.</li>
+            <li>
+              <div className="mb-1.5 text-fg-2">3. Copia tutta la risposta e incollala qui</div>
+              <Textarea rows={5} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder='{"subject": … }' />
+            </li>
+          </ol>
+        )}
+
+        <Button
+          variant="primary"
+          className="w-full"
+          icon={method === "focus" ? <Bot size={16} /> : <Sparkles size={16} />}
+          onClick={generate}
+          disabled={busy || !canGenerate}
+        >
+          {busy ? (method === "gemini" ? "Gemini sta leggendo le fonti…" : "Preparo il piano…") : method === "notebooklm" ? "Leggi il piano" : "Crea il piano di studio"}
         </Button>
+
+        {aiError && (
+          <div className="space-y-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm text-fg-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warn" /> {aiError}
+            </div>
+            <Button variant="ghost" onClick={() => { setMethod("focus"); setAiError(null); }}>
+              Usa il piano di Focus
+            </Button>
+          </div>
+        )}
       </Card>
       <div className="col-span-12 xl:col-span-8">
         {!plan ? (
           <Card className="h-full">
-            <Empty icon={<Bot size={20} />} title="Il tuo coach per le verifiche" text="Studio degli argomenti, ripassi dilazionati a 1, 3 e 7 giorni, esercizi e una simulazione finale il giorno prima." />
+            <Empty
+              icon={method === "focus" ? <Bot size={20} /> : <Sparkles size={20} />}
+              title="Il tuo coach per le verifiche"
+              text={
+                method === "focus"
+                  ? "Studio degli argomenti, ripassi dilazionati a 1, 3 e 7 giorni, esercizi e una simulazione finale il giorno prima."
+                  : "L'AI legge le tue fonti, le divide in argomenti precisi (con pagine e capitoli) e li distribuisce nei giorni, con ripassi e simulazione finale."
+              }
+            />
           </Card>
         ) : (
           <Card className="anim-scale-in p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-semibold">Piano per la verifica di {plan.subject}</div>
                 <div className="text-sm text-muted">{plan.days.length} giorni · {formatMinutes(plan.totalMinutes)} in totale</div>
@@ -200,17 +376,27 @@ function StudyCoach() {
                 Aggiungi alle attività
               </Button>
             </div>
+            {plan.topics && plan.topics.length > 0 && (
+              <div className="mb-4 flex flex-wrap gap-1.5">
+                {plan.topics.map((t) => (
+                  <span key={t} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-fg-2">{t}</span>
+                ))}
+              </div>
+            )}
             <div className="max-h-[520px] space-y-3 overflow-auto pr-1">
               {plan.days.map((d) => (
                 <div key={d.date} className="rounded-xl border border-line p-3">
                   <div className="mb-1.5 text-sm font-semibold capitalize">
-                    {d.weekday} <span className="font-normal text-muted">{new Date(d.date).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>
+                    {d.weekday} <span className="font-normal text-muted">{parseLocal(d.date).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}</span>
                   </div>
                   {d.activities.length === 0 && <div className="text-sm text-muted">Riposo</div>}
                   {d.activities.map((a, i) => (
-                    <div key={i} className="flex items-center gap-2 py-0.5 text-sm">
-                      <span className={cx("w-24 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11px] font-medium capitalize", a.kind === "studio" ? "bg-accent-soft text-accent" : a.kind === "simulazione" ? "bg-danger/10 text-danger" : a.kind === "ripasso" ? "bg-ok/10 text-ok" : "bg-surface-3 text-muted")}>{a.kind}</span>
-                      <span className="flex-1">{a.title}</span>
+                    <div key={i} className="flex items-start gap-2 py-0.5 text-sm">
+                      <span className={cx("mt-0.5 w-24 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11px] font-medium capitalize", KIND_STYLE[a.kind] ?? "bg-surface-3 text-muted")}>{a.kind}</span>
+                      <span className="min-w-0 flex-1">
+                        {a.title}
+                        {a.source && <span className="block text-xs text-muted">{a.source}</span>}
+                      </span>
                       <span className="text-xs text-muted tabular">{a.minutes}′</span>
                     </div>
                   ))}
@@ -223,6 +409,11 @@ function StudyCoach() {
     </div>
   );
 }
+
+const parseLocal = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
 
 export function Planner() {
   const [tab, setTab] = useState<"week" | "coach">("week");

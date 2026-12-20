@@ -7,6 +7,7 @@ import { AVATAR_COLORS } from "../lib/subjects";
 import { useApp } from "../store";
 import { Avatar, Button, Card, cx, Input, Label, PageHeader, Toggle } from "../components/ui";
 import { AccentSection, AccountSection, AutomationSection, SyncSection } from "../components/PremiumSettings";
+import { AiSection } from "../components/AiSettings";
 
 function Section({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
   return (
@@ -143,6 +144,7 @@ export function SettingsPage() {
         </Section>
 
         <AutomationSection />
+        <AiSection />
         <SyncSection />
 
         <Section icon={<User size={17} />} title="Profilo" text="Il tuo account locale su questo dispositivo.">
