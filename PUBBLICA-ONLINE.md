@@ -38,15 +38,21 @@ TURSO_AUTH_TOKEN=...
 
 ## 4. Tenere il server sempre sveglio
 
-Su GitHub, nel repository `focus`: **Settings → Secrets and variables → Actions → Variables → New variable**
+Il server è: https://focus-server-yhx2.onrender.com
 
-- Nome: `FOCUS_SERVER_URL`
-- Valore: l'indirizzo di Render (punto 3.4)
+Il piano gratis di Render lo addormenta dopo 15 minuti senza visite. Per tenerlo sveglio:
 
-Il controllo automatico in `.github/workflows/keep-awake.yml` chiama il server ogni 10 minuti.
+1. Vai su https://cron-job.org e crea un account gratuito.
+2. **Create cronjob**:
+   - Title: `Focus`
+   - URL: `https://focus-server-yhx2.onrender.com/health`
+   - Execution schedule: **Every 10 minutes**
+3. Salva.
 
-## 5. Poi faccio io
+(Su GitHub c'è anche "Controlla il server" in Actions, da avviare a mano per una prova.)
 
-- Ricompilo l'app con l'indirizzo online e la provo.
-- Tu crei di nuovo l'account online dall'app (Impostazioni → Account Focus).
-- Io ti rendo di nuovo Founder sul database online.
+## 5. Fatto
+
+- L'app usa già l'indirizzo online.
+- Il tuo account Founder è stato copiato su Turso con `node --env-file=.env scripts/migrate-to-turso.ts`.
+- Per nominare un Founder sul database online: `npm run founder -- <nome_utente>` (legge le chiavi da `server\.env`).

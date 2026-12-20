@@ -1,11 +1,9 @@
-# Il piano gratuito di Render "addormenta" il server dopo 15 minuti senza visite.
-# Questo job di GitHub (gratis) lo chiama ogni 10 minuti, così resta sempre sveglio.
-# Imposta l'indirizzo del server in: Settings → Secrets and variables → Actions → Variables → FOCUS_SERVER_URL
-name: Tieni sveglio il server
+# Controllo manuale del server online (Actions → "Controlla il server" → Run workflow).
+# Per tenerlo sveglio si usa cron-job.org (gratis): un repository privato ha solo
+# 2000 minuti di Actions al mese, e un ping ogni 10 minuti li consumerebbe tutti.
+name: Controlla il server
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -14,4 +12,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Ping /health
-        run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 "${{ vars.FOCUS_SERVER_URL }}/health"
+        run: curl -fsS --retry 3 --retry-delay 20 --max-time 90 "${{ vars.FOCUS_SERVER_URL || 'https://focus-server-yhx2.onrender.com' }}/health"

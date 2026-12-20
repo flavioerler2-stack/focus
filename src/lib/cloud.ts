@@ -1,7 +1,7 @@
-/** Client del server Focus (account online, ruoli, abbonamenti, funzioni Premium). */
+﻿/** Client del server Focus (account online, ruoli, abbonamenti, funzioni Premium). */
 import type { Session, Task } from "./api";
 
-export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "http://localhost:8787";
+export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "https://focus-server-yhx2.onrender.com";
 
 /**
  * Focus è gratis: tutte le funzioni sono sbloccate per tutti.
