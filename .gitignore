@@ -10,3 +10,4 @@ TEST-ACCOUNTS.md
 *.db
 *.db-wal
 *.db-shm
+src-tauri/plugins/*/target

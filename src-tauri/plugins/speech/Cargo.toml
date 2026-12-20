@@ -1,0 +1,12 @@
+[package]
+name = "tauri-plugin-speech"
+version = "0.1.0"
+description = "Dettatura vocale per Focus (riconoscimento vocale di Android)"
+edition = "2021"
+links = "tauri-plugin-speech"
+
+[dependencies]
+tauri = { version = "2" }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }

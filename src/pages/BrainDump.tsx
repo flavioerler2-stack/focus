@@ -1,5 +1,6 @@
-﻿import { ArrowRight, BrainCircuit, Check, Lightbulb, ListPlus, Save, Trash2, Undo2, Wand2 } from "lucide-react";
-import { useMemo, useState } from "react";
+﻿import { ArrowRight, BrainCircuit, Check, Lightbulb, ListPlus, Mic, Save, Square, Trash2, Undo2, Wand2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { dictationKind, startDictation } from "../lib/dictation";
 import { api, errorText, type Priority } from "../lib/api";
 import { relativeTime } from "../lib/dates";
 import { parseDump, type Suggestion } from "../lib/parse";
@@ -67,6 +68,37 @@ export function BrainDump() {
 
   const lines = text.split("\n").filter((l) => l.trim()).length;
 
+  // ----- Dettatura vocale (solo telefono) -----
+  const canDictate = dictationKind() !== null;
+  const [mic, setMic] = useState(false);
+  const [partial, setPartial] = useState("");
+  const stopRef = useRef<(() => void) | null>(null);
+
+  async function toggleMic() {
+    if (mic) {
+      stopRef.current?.();
+      return;
+    }
+    setMic(true);
+    setPartial("");
+    stopRef.current = await startDictation({
+      onPartial: setPartial,
+      // Ogni frase detta diventa una riga (cioè un pensiero) del Brain Dump.
+      onFinal: (t) => {
+        const line = t.charAt(0).toUpperCase() + t.slice(1);
+        setText((cur) => (cur.trim() ? `${cur.replace(/\s+$/, "")}\n${line}` : line));
+        setPartial("");
+      },
+      onError: (m) => toast(m, "error"),
+      onEnd: () => {
+        setMic(false);
+        setPartial("");
+        stopRef.current = null;
+      },
+    });
+  }
+  useEffect(() => () => stopRef.current?.(), []);
+
   return (
     <div className="anim-fade-up">
       <PageHeader title="Brain Dump" subtitle="Svuota la testa. Scrivi tutto, senza ordine: ci pensa Focus a fare chiarezza." />
@@ -87,11 +119,30 @@ export function BrainDump() {
               }
               className="border-0 bg-transparent text-[15px] focus:ring-0"
             />
-            <div className="flex items-center justify-between border-t border-line px-3 pt-3 pb-1">
-              <span className="text-xs text-muted">
+            {mic && (
+              <div className="mx-3 mb-3 flex items-start gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent">
+                <span className="relative mt-1 flex size-2.5 shrink-0">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
+                  <span className="relative inline-flex size-2.5 rounded-full bg-accent" />
+                </span>
+                <span className="min-w-0">{partial || "Ti ascolto… parla pure, una cosa alla volta."}</span>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 pt-3 pb-1">
+              <span className="hidden text-xs text-muted md:inline">
                 {lines} {lines === 1 ? "riga" : "righe"} · Ctrl+Invio per analizzare · usa #progetto per i progetti
               </span>
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex w-full flex-wrap justify-end gap-2 md:w-auto">
+                {canDictate && (
+                  <Button
+                    variant={mic ? "danger" : "soft"}
+                    icon={mic ? <Square size={15} /> : <Mic size={16} />}
+                    onClick={toggleMic}
+                    className="mr-auto md:mr-0"
+                  >
+                    {mic ? "Stop" : "Detta"}
+                  </Button>
+                )}
                 <Button variant="ghost" icon={<Save size={16} />} onClick={saveOnly} disabled={!text.trim()}>
                   Salva per dopo
                 </Button>
