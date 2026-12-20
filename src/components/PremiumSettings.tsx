@@ -1,7 +1,6 @@
-﻿import { CloudDownload, CloudUpload, Gem, Plus, Trash2, Workflow } from "lucide-react";
+﻿import { CloudOff, CloudUpload, Gem, Plus, RefreshCw, Trash2, Workflow } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { api, errorText, uid, type Snapshot } from "../lib/api";
-import { cloud } from "../lib/cloud";
+import { uid } from "../lib/api";
 import { relativeTime } from "../lib/dates";
 import { ACCENTS, type Accent } from "../lib/settings";
 import { SUBJECTS } from "../lib/subjects";
@@ -175,68 +174,30 @@ export function AutomationSection() {
 }
 
 export function SyncSection() {
-  const { settings, updateSettings, isPremium, cloudToken, reloadAll, toast } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-
-  async function upload() {
-    setBusy(true);
-    try {
-      const snap = await api.exportAll();
-      const r = await cloud.push(cloudToken!, snap);
-      await updateSettings({ lastSync: r.updatedAt });
-      toast(`Backup salvato nel cloud: ${snap.tasks.length} attività, ${snap.sessions.length} sessioni`);
-    } catch (e) {
-      toast(errorText(e), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function download() {
-    setBusy(true);
-    setConfirm(false);
-    try {
-      const r = await cloud.pull(cloudToken!);
-      if (!r.data) return toast("Nessun backup nel cloud.", "error");
-      await api.importAll(r.data as Snapshot);
-      await reloadAll();
-      toast("Dati ripristinati dal cloud");
-    } catch (e) {
-      toast(errorText(e), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const { cloudUser, sync, syncNow } = useApp();
+  const label =
+    sync.state === "syncing"
+      ? "Sincronizzazione in corso…"
+      : sync.state === "offline"
+        ? "Sei offline: si sincronizza appena torna internet."
+        : sync.state === "error"
+          ? `Errore: ${sync.error ?? "riprova"}`
+          : sync.last
+            ? `Sincronizzato ${relativeTime(sync.last)}`
+            : "In attesa della prima sincronizzazione…";
   return (
-    <Box icon={<CloudUpload size={17} />} title="Sincronizzazione cloud" text="Salva i tuoi dati online e ritrovali su un altro PC." pill>
-      {!isPremium ? (
-        <Locked />
+    <Box icon={<CloudUpload size={17} />} title="Sincronizzazione" text="Attività, pensieri, sessioni e preferenze si aggiornano da soli su tutti i tuoi dispositivi.">
+      {!cloudUser ? (
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <CloudOff size={16} /> Collega il tuo account Focus (qui sopra) per sincronizzare PC e telefono.
+        </div>
       ) : (
-        <>
-          <div className="text-sm text-muted">{settings.lastSync ? `Ultimo backup: ${relativeTime(settings.lastSync)}` : "Nessun backup ancora."}</div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" icon={<CloudUpload size={16} />} disabled={busy} onClick={upload}>
-              Salva nel cloud
-            </Button>
-            {!confirm ? (
-              <Button icon={<CloudDownload size={16} />} disabled={busy} onClick={() => setConfirm(true)}>
-                Ripristina dal cloud…
-              </Button>
-            ) : (
-              <>
-                <Button variant="danger" disabled={busy} onClick={download}>
-                  Sostituisci i dati di questo dispositivo
-                </Button>
-                <Button variant="ghost" onClick={() => setConfirm(false)}>
-                  Annulla
-                </Button>
-              </>
-            )}
-          </div>
-          {confirm && <p className="text-xs text-warn">Il ripristino sostituisce attività, pensieri e sessioni di questo profilo con quelli del backup.</p>}
-        </>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={cx("text-sm", sync.state === "error" ? "text-danger" : "text-muted")}>{label}</div>
+          <Button size="sm" icon={<RefreshCw size={14} className={sync.state === "syncing" ? "animate-spin" : ""} />} disabled={sync.state === "syncing"} onClick={() => void syncNow()}>
+            Sincronizza ora
+          </Button>
+        </div>
       )}
     </Box>
   );

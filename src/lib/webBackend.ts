@@ -41,7 +41,9 @@ function load(): Db {
 let db = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));
 const id = () => db.nextId++;
-const now = () => Date.now();
+// Sempre crescente: due elementi creati di seguito non hanno mai lo stesso istante (serve alla sincronizzazione).
+let lastNow = 0;
+const now = () => (lastNow = Math.max(Date.now(), lastNow + 1));
 
 function currentUid(): number {
   const v = Number(localStorage.getItem(USER_KEY));

@@ -22,11 +22,20 @@ fn err<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
 
+/// Millisecondi attuali, sempre crescenti: due elementi creati di seguito non hanno mai lo
+/// stesso istante di creazione (serve alla sincronizzazione tra dispositivi).
 fn now_ms() -> i64 {
-    SystemTime::now()
+    static LAST: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+    let t = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
+        .unwrap_or(0);
+    let prev = LAST.fetch_max(t, std::sync::atomic::Ordering::SeqCst);
+    if prev >= t {
+        LAST.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1
+    } else {
+        t
+    }
 }
 
 const SCHEMA: &str = r#"

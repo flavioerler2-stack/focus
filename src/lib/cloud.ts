@@ -69,6 +69,8 @@ export const cloud = {
   plan: (t: string, body: { tasks: Task[]; minutesPerDay: number[]; days?: number; maxBlock?: number }) => req<SmartPlan>("/premium/plan", t, { body }),
   insights: (t: string, body: { tasks: Task[]; sessions: Session[]; dailyGoal: number }) => req<Insights>("/premium/insights", t, { body }),
   studyPlan: (t: string, body: { subject: string; topics: string; examDate: string; minutesPerDay: number }) => req<StudyPlan>("/premium/study-plan", t, { body }),
+  syncItems: (t: string, changes: { kind: string; key: string; data: unknown }[]) =>
+    req<{ items: { kind: string; key: string; data: unknown }[]; serverTime: number }>("/sync/items", t, { body: { changes } }),
   pull: (t: string) => req<{ data: unknown; updatedAt: number | null }>("/sync", t),
   push: (t: string, data: unknown) => req<{ updatedAt: number }>("/sync", t, { method: "PUT", body: { data } }),
 

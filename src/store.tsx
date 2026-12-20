@@ -10,6 +10,7 @@ import {
 } from "react";
 import { api, errorText, newTask, type Dump, type Profile, type Session, type Task } from "./lib/api";
 import { cloud, CloudError, PAYMENTS_ENABLED, type CloudUser } from "./lib/cloud";
+import { resetSync, syncNow } from "./lib/sync";
 import { DAY, isoDate, startOfDay } from "./lib/dates";
 import { chime, notify } from "./lib/notify";
 import { applyAccent, applyTheme, DEFAULT_SETTINGS, parseSettings, type Settings } from "./lib/settings";
@@ -73,6 +74,15 @@ interface AppCtx {
   disconnectCloud: () => Promise<void>;
   refreshCloud: () => Promise<CloudUser | null>;
   reloadAll: () => Promise<void>;
+  // --- Sincronizzazione automatica ---
+  sync: SyncStatus;
+  syncNow: () => Promise<void>;
+}
+
+export interface SyncStatus {
+  state: "idle" | "syncing" | "ok" | "offline" | "error";
+  last: number | null;
+  error?: string;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -233,6 +243,7 @@ export function AppProvider({
   const disconnectCloud = useCallback(async () => {
     const token = settingsRef.current.cloudToken;
     if (token) await cloud.logout(token).catch(() => {});
+    if (cloudUserRef.current) resetSync(cloudUserRef.current.id, user.id);
     setCloudUser(null);
     await updateSettings({ cloudToken: null });
   }, [updateSettings]);
@@ -494,6 +505,82 @@ export function AppProvider({
     setTimer({ ...tm, mode: m, running: false, endAt: null, total: secs, remaining: secs, startedAt: null });
   }, [logFocus]);
 
+  // ---------- Sincronizzazione automatica con l'account online ----------
+  const [sync, setSync] = useState<SyncStatus>({ state: "idle", last: null });
+  const syncBusy = useRef(false);
+  const syncAgain = useRef(false);
+  const cloudUserRef = useRef(cloudUser);
+  cloudUserRef.current = cloudUser;
+
+  const runSync = useCallback(async (): Promise<void> => {
+    const token = settingsRef.current.cloudToken;
+    const cu = cloudUserRef.current;
+    if (!token || !cu) return;
+    if (syncBusy.current) {
+      syncAgain.current = true;
+      return;
+    }
+    syncBusy.current = true;
+    setSync((s) => ({ ...s, state: "syncing" }));
+    try {
+      // L'attività del timer si ritrova dopo l'aggiornamento grazie alla sua data di creazione.
+      const timerTaskCreated = tasksRef.current.find((t) => t.id === timerRef.current.taskId)?.createdAt ?? null;
+      const r = await syncNow(token, cu.id, user.id);
+      if (r.changed) {
+        await reloadAll();
+        if (timerTaskCreated !== null) {
+          const fresh = await api.listTasks();
+          const id = fresh.find((t) => t.createdAt === timerTaskCreated)?.id ?? null;
+          setTimer((tm) => ({ ...tm, taskId: id }));
+        }
+      }
+      if (r.again) syncAgain.current = true;
+      setSync({ state: "ok", last: Date.now() });
+    } catch (e) {
+      const offline = e instanceof CloudError && e.status === 0;
+      setSync((s) => ({ ...s, state: offline ? "offline" : "error", error: errorText(e) }));
+    } finally {
+      syncBusy.current = false;
+      if (syncAgain.current) {
+        syncAgain.current = false;
+        setTimeout(() => void runSync(), 800);
+      }
+    }
+  }, [reloadAll, user.id]);
+
+  // All'accesso e quando cambia l'account
+  useEffect(() => {
+    if (loaded && cloudUser) void runSync();
+  }, [loaded, cloudUser?.id, runSync]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Dopo ogni modifica (con un attimo di attesa per raggruppare le modifiche vicine)
+  const firstChange = useRef(true);
+  useEffect(() => {
+    if (!loaded || !cloudUserRef.current) return;
+    if (firstChange.current) {
+      firstChange.current = false;
+      return;
+    }
+    const id = setTimeout(() => void runSync(), 2500);
+    return () => clearTimeout(id);
+  }, [tasks, dumps, sessions, settings, loaded, runSync]);
+
+  // Ogni 30 secondi e quando si torna sull'app
+  useEffect(() => {
+    if (!cloudUser) return;
+    const tick = () => document.visibilityState === "visible" && void runSync();
+    const id = setInterval(tick, 30_000);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("online", tick);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", tick);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("online", tick);
+    };
+  }, [cloudUser, runSync]);
+
   const value = useMemo<AppCtx>(
     () => ({
       user, setUser, page, go: setPage, tasks, sessions, dumps, settings, updateSettings,
@@ -501,12 +588,12 @@ export function AppProvider({
       startFocus, setTimerTask, pauseTimer, resumeTimer, resetTimer, skipPhase, setMode,
       immersive, setImmersive,
       cloudUser, cloudToken: settings.cloudToken, cloudLoading, isPremium, isFounder,
-      setCloud, disconnectCloud, refreshCloud, reloadAll,
+      setCloud, disconnectCloud, refreshCloud, reloadAll, sync, syncNow: runSync,
     }),
     [user, setUser, page, tasks, sessions, dumps, settings, updateSettings, saveTask, deleteTask,
       refreshDumps, refreshSessions, toast, timer, now, startFocus, setTimerTask, pauseTimer,
       resumeTimer, resetTimer, skipPhase, setMode, immersive, cloudUser, cloudLoading, isPremium,
-      isFounder, setCloud, disconnectCloud, refreshCloud, reloadAll],
+      isFounder, setCloud, disconnectCloud, refreshCloud, reloadAll, sync, runSync],
   );
 
   return (

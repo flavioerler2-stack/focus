@@ -18,6 +18,7 @@ import {
 import { smartPlan, studyPlan, weeklyInsights } from "./premium.ts";
 
 const SESSION_DAYS = 30;
+const SYNC_KINDS = new Set(["task", "dump", "session", "prefs"]);
 const MAX_BODY = 5 * 1024 * 1024;
 
 interface UserRow {
@@ -272,7 +273,32 @@ export function createApp({ db, billing, allowedOrigins, allowedOriginPattern }:
     }
 
     // ----- Funzioni avanzate (controllo lato server) -----
-    if (path.startsWith("/premium/") || path === "/sync") await requirePremium(user);
+    if (path.startsWith("/premium/") || path.startsWith("/sync")) await requirePremium(user);
+
+    // Sincronizzazione automatica tra dispositivi: ogni elemento ha la sua chiave e vince l'ultima modifica.
+    if (method === "POST" && path === "/sync/items") {
+      const b = await body<{ changes?: { kind?: string; key?: string; data?: unknown }[] }>(req);
+      const changes = Array.isArray(b.changes) ? b.changes : [];
+      if (changes.length > 5000) throw new HttpError(400, "Troppe modifiche in una volta.");
+      const t = now();
+      const stmts = changes.map((c) => {
+        if (!c || !SYNC_KINDS.has(String(c.kind)) || typeof c.key !== "string" || !c.key || c.key.length > 80)
+          throw new HttpError(400, "Modifica non valida.");
+        const data = c.data === null || c.data === undefined ? null : JSON.stringify(c.data);
+        if (data && data.length > 200_000) throw new HttpError(413, "Elemento troppo grande.");
+        return {
+          sql: `INSERT INTO sync_items(user_id, kind, key, data, deleted, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, kind, key) DO UPDATE SET data = excluded.data, deleted = excluded.deleted, updated_at = excluded.updated_at`,
+          args: [user.id, String(c.kind), c.key, data, data === null ? 1 : 0, t],
+        };
+      });
+      if (stmts.length) await db.c.batch(stmts, "write");
+      const rows = await db.all<{ kind: string; key: string; data: string }>(
+        "SELECT kind, key, data FROM sync_items WHERE user_id = ? AND deleted = 0",
+        user.id,
+      );
+      return json(res, 200, { items: rows.map((r) => ({ kind: r.kind, key: r.key, data: JSON.parse(r.data) })), serverTime: t });
+    }
 
     if (method === "POST" && path === "/premium/plan") return json(res, 200, smartPlan(await body(req)));
     if (method === "POST" && path === "/premium/insights") return json(res, 200, weeklyInsights(await body(req)));
