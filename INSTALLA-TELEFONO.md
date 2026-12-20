@@ -1,15 +1,27 @@
 # Installare Focus sul telefono
 
-I file si trovano su GitHub: repository `focus` → **Releases** → **Focus per telefoni**.
+## iPhone: web app (gratis, non scade mai)
 
-- `Focus.apk` → Android
-- `Focus.ipa` → iPhone
+1. Sull'iPhone apri **Safari** (deve essere Safari) e vai su:
+   **https://focus-web.onrender.com** (l'indirizzo esatto è nella dashboard di Render, servizio `focus-web`)
+2. Tocca il pulsante **Condividi** (il quadrato con la freccia in su).
+3. Scorri e tocca **Aggiungi alla schermata Home** → **Aggiungi**.
+4. Apri Focus dall'icona nella Home: si apre a schermo intero come un'app vera.
 
-Per creare una nuova versione: **Actions → App per telefoni → Run workflow**.
+Da sapere:
+- I dati restano **sull'iPhone** (non sul PC). Il profilo dell'iPhone è separato da quello del PC.
+- Per portare i dati da un dispositivo all'altro: **Altro → Account Focus** (accedi con il tuo account online),
+  poi **Impostazioni → Sincronizzazione cloud** → "Salva nel cloud" su un dispositivo e "Scarica dal cloud" sull'altro.
+- Funziona anche senza internet (tranne account online e sincronizzazione).
+- Le notifiche del timer arrivano solo se Focus è stato aggiunto alla Home (iOS 16.4 o più recente) e gli dai il permesso.
+- Se cancelli i dati di Safari o rimuovi l'icona, i dati sull'iPhone si perdono: fai prima un backup nel cloud.
 
-## Android
+## Android: app (APK)
 
-1. Sul telefono apri GitHub (app o sito), accedi e scarica `Focus.apk` dalla release.
+I file si trovano su GitHub: repository `focus` → **Releases** → **Focus per telefoni** → `Focus.apk`.
+Per crearne una nuova versione: **Actions → App per telefoni → Run workflow**.
+
+1. Sul telefono apri GitHub (app o sito), accedi e scarica `Focus.apk`.
    In alternativa scaricalo sul PC e copialo sul telefono con il cavo.
 2. Apri il file. Android chiede di consentire l'installazione da questa fonte: tocca **Impostazioni → Consenti**.
 3. Tocca **Installa**. Se compare Play Protect, scegli **Installa comunque**.
@@ -17,16 +29,4 @@ Per creare una nuova versione: **Actions → App per telefoni → Run workflow**
 Gli aggiornamenti si installano sopra la versione vecchia e i dati restano.
 La chiave di firma è in `C:\Users\Flavi\Focus-firma`: se la perdi, per aggiornare dovrai disinstallare l'app.
 
-## iPhone (sideload con Sideloadly, da Windows)
-
-Serve: il PC, il cavo dell'iPhone, un Apple ID.
-
-1. Installa **iTunes** dal sito Apple (non dal Microsoft Store) e **Sideloadly** da https://sideloadly.io
-2. Collega l'iPhone al PC e, sull'iPhone, tocca **Autorizza** questo computer.
-3. Apri Sideloadly, trascina `Focus.ipa` nella finestra, scrivi il tuo Apple ID e premi **Start**.
-   La password dell'Apple ID la scrivi solo tu, dentro Sideloadly.
-4. Sull'iPhone: **Impostazioni → Generali → VPN e gestione dispositivi** → il tuo Apple ID → **Autorizza**.
-5. Da iOS 16 in su: **Impostazioni → Privacy e sicurezza → Modalità sviluppatore** → attivala e riavvia.
-
-Con un Apple ID gratuito l'app funziona per **7 giorni**: poi rifai il punto 3.
-(Sideloadly può rinnovarla da solo se il PC e l'iPhone sono sulla stessa rete Wi-Fi.)
+(Anche su Android puoi usare la web app: Chrome → menu ⋮ → **Installa app**.)
