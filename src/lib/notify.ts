@@ -4,8 +4,16 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 
+const web = () => Boolean((window as any).__FOCUS_WEB__);
+
 export async function ensureNotificationPermission(): Promise<boolean> {
   try {
+    if (web()) {
+      if (!("Notification" in window)) return false;
+      if (Notification.permission === "granted") return true;
+      if (Notification.permission === "denied") return false;
+      return (await Notification.requestPermission()) === "granted";
+    }
     if (await isPermissionGranted()) return true;
     return (await requestPermission()) === "granted";
   } catch {
@@ -16,6 +24,13 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 export async function notify(title: string, body: string): Promise<boolean> {
   try {
     if (!(await ensureNotificationPermission())) return false;
+    if (web()) {
+      // Su iPhone le notifiche passano dal service worker (app aggiunta alla Home).
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.showNotification(title, { body, icon: "/icon-192.png" });
+      else new Notification(title, { body });
+      return true;
+    }
     sendNotification({ title, body });
     return true;
   } catch (e) {

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, UserPlus } from "lucide-react";
+﻿import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Profile } from "../lib/api";
 import { AVATAR_COLORS } from "../lib/subjects";
@@ -72,7 +72,7 @@ export function Auth({ onAuth }: { onAuth: (p: Profile) => void }) {
           </h1>
           <p className="mt-1.5 text-[15px] text-muted">
             {view === "register"
-              ? "Il tuo account resta solo su questo PC."
+              ? "Il tuo account resta solo su questo dispositivo."
               : view === "login"
                 ? "Inserisci la password per continuare."
                 : "Scegli il tuo profilo per continuare."}
@@ -176,7 +176,7 @@ export function Auth({ onAuth }: { onAuth: (p: Profile) => void }) {
             )}
           </form>
         )}
-        <p className="mt-6 text-center text-xs text-muted">🔒 Password protette con Argon2 · dati salvati in locale</p>
+        <p className="mt-6 text-center text-xs text-muted">🔒 Password protette (hash) · dati salvati su questo dispositivo</p>
       </div>
     </div>
   );

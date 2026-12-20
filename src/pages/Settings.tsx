@@ -1,4 +1,4 @@
-import { Bell, Monitor, Moon, Palette, Sun, Timer, User } from "lucide-react";
+﻿import { Bell, Monitor, Moon, Palette, Sun, Timer, User } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api, errorText } from "../lib/api";
 import { ensureNotificationPermission, notify } from "../lib/notify";
@@ -145,7 +145,7 @@ export function SettingsPage() {
         <AutomationSection />
         <SyncSection />
 
-        <Section icon={<User size={17} />} title="Profilo" text="Il tuo account locale su questo PC.">
+        <Section icon={<User size={17} />} title="Profilo" text="Il tuo account locale su questo dispositivo.">
           <div className="flex items-center gap-4">
             <Avatar name={name || user.username} color={color} size={52} />
             <div className="flex-1">
@@ -204,7 +204,7 @@ export function SettingsPage() {
 
           <div className="border-t border-line pt-5">
             <div className="text-sm font-semibold text-danger">Elimina account</div>
-            <p className="mt-1 text-xs text-muted">Cancella questo profilo e tutti i suoi dati da questo PC. Non si può annullare.</p>
+            <p className="mt-1 text-xs text-muted">Cancella questo profilo e tutti i suoi dati da questo dispositivo. Non si può annullare.</p>
             {!confirmDelete ? (
               <Button variant="danger" className="mt-3" onClick={() => setConfirmDelete(true)}>
                 Elimina account…
@@ -232,7 +232,7 @@ export function SettingsPage() {
             )}
           </div>
         </Section>
-        <p className="pb-4 text-center text-xs text-muted">Focus 1.0 · tutti i dati restano sul tuo PC</p>
+        <p className="pb-4 text-center text-xs text-muted">Focus 1.0 · tutti i dati restano sul tuo dispositivo</p>
       </div>
     </div>
   );

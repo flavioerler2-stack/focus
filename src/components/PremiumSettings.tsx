@@ -1,4 +1,4 @@
-import { CloudDownload, CloudUpload, Gem, Plus, Trash2, Workflow } from "lucide-react";
+﻿import { CloudDownload, CloudUpload, Gem, Plus, Trash2, Workflow } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api, errorText, uid, type Snapshot } from "../lib/api";
 import { cloud } from "../lib/cloud";
@@ -227,7 +227,7 @@ export function SyncSection() {
             ) : (
               <>
                 <Button variant="danger" disabled={busy} onClick={download}>
-                  Sostituisci i dati di questo PC
+                  Sostituisci i dati di questo dispositivo
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirm(false)}>
                   Annulla

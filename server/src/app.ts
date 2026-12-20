@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { hash as argonHash, verify as argonVerify } from "@node-rs/argon2";
 import type { DB } from "./db.ts";
@@ -86,9 +86,10 @@ export interface AppDeps {
   db: DB;
   billing: Billing;
   allowedOrigins?: string[];
+  allowedOriginPattern?: RegExp;
 }
 
-export function createApp({ db, billing, allowedOrigins }: AppDeps): Server {
+export function createApp({ db, billing, allowedOrigins, allowedOriginPattern }: AppDeps): Server {
   const origins = new Set(allowedOrigins ?? ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost", "http://localhost:1420"]);
 
   async function publicUser(u: UserRow) {
@@ -409,7 +410,7 @@ export function createApp({ db, billing, allowedOrigins }: AppDeps): Server {
 
   return createServer(async (req, res) => {
     const origin = req.headers.origin;
-    if (origin && origins.has(origin)) {
+    if (origin && (origins.has(origin) || allowedOriginPattern?.test(origin))) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");

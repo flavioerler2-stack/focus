@@ -16,6 +16,8 @@ createApp({
   db,
   billing,
   allowedOrigins: ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost", "http://localhost:1420", ...extraOrigins],
+  // La web app su Render (focus-web.onrender.com o focus-web-xxxx.onrender.com)
+  allowedOriginPattern: /^https:\/\/focus-web(-[a-z0-9]+)?\.onrender\.com$/,
 }).listen(port, "0.0.0.0", () => {
   console.log(`Focus server su porta ${port}`);
   console.log(`Database: ${process.env.TURSO_DATABASE_URL ? "Turso (cloud)" : "file locale"}`);

@@ -40,7 +40,7 @@ export function TaskRow({ task, onOpen, compact }: { task: Task; onOpen: (t: Tas
         {done && <Check size={12} strokeWidth={3} />}
       </button>
       <div className="min-w-0 flex-1">
-        <div className={cx("truncate text-[14px] font-medium", done && "text-muted line-through")}>{task.title}</div>
+        <div className={cx("line-clamp-2 text-[14px] font-medium md:truncate", done && "text-muted line-through")}>{task.title}</div>
         {!compact && (
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <SubjectTag name={task.subject} />
@@ -49,9 +49,13 @@ export function TaskRow({ task, onOpen, compact }: { task: Task; onOpen: (t: Tas
           </div>
         )}
       </div>
-      {!done && <PriorityBadge p={task.priority} />}
+      {!done && (
+        <span className="hidden sm:contents">
+          <PriorityBadge p={task.priority} />
+        </span>
+      )}
       {task.dueDate && (
-        <span className={cx("w-20 text-right text-xs tabular", days !== null && days < 0 && !done ? "font-medium text-danger" : days === 0 ? "font-medium text-accent" : "text-muted")}>
+        <span className={cx("shrink-0 text-right text-xs tabular md:w-20", days !== null && days < 0 && !done ? "font-medium text-danger" : days === 0 ? "font-medium text-accent" : "text-muted")}>
           {dueLabel(task.dueDate)}
         </span>
       )}

@@ -1,4 +1,5 @@
-import { openUrl } from "@tauri-apps/plugin-opener";
+﻿import { openUrl as tauriOpen } from "@tauri-apps/plugin-opener";
+const openUrl = (u: string) => ((window as any).__FOCUS_WEB__ ? Promise.resolve(void window.open(u, "_blank")) : tauriOpen(u));
 import { BarChart3, Bot, CalendarRange, Check, Cloud, CreditCard, Gem, LogOut, Minus, Palette, RefreshCw, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { errorText as _e } from "../lib/api";
