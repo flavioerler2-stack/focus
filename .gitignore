@@ -1,0 +1,12 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+*.log
+server/node_modules
+server/data
+server/.env
+TEST-ACCOUNTS.md
+*.db
+*.db-wal
+*.db-shm

@@ -1,0 +1,17 @@
+{
+  "name": "focus-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Server di Focus: account cloud, ruoli, abbonamenti Stripe e funzioni Premium",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "founder": "node --env-file-if-exists=.env scripts/founder.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.15",
+    "@node-rs/argon2": "^2.0.2",
+    "stripe": "^17.5.0"
+  }
+}

@@ -1,0 +1,23 @@
+# Blueprint di Render: crea il server di Focus sul piano GRATUITO.
+# Render → New → Blueprint → scegli questo repository.
+services:
+  - type: web
+    name: focus-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/index.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Database Turso (piano gratuito): incolla i valori nella dashboard di Render
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      # Focus è gratis: pagamenti spenti
+      - key: PAYMENTS_ENABLED
+        value: "false"
